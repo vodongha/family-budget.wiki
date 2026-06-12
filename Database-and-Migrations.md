@@ -21,9 +21,15 @@ alembic upgrade head
 | `38f71820edf1` | `families`, `users` |
 | `32145f8e6114` | `wallets`, `transactions` |
 | `745d33d56c6a` | `users.role`, `invitations` |
+| `9f3c1a7b2d04` | `users.is_deleted` + `deleted_at`, `families.is_deleted` + `deleted_at` (account soft-delete) |
 
 ## Oracle gotchas (learned the hard way)
 
+- **Booleans: filter with `== true()` / `== false()`, never `.is_(True/False)`.** Oracle has no
+  native boolean; a `Boolean` column maps to `NUMBER(1)`, and `.is_(False)` renders `... IS 0`,
+  which Oracle rejects with `ORA-00908: missing NULL keyword` (`IS` is only valid with `NULL`).
+  SQLite accepts `IS 0`, so the test suite passes while Oracle fails at runtime. Import
+  `true, false` from `sqlalchemy` and compare with `==` (renders `= 1` / `= 0`).
 - **Integer PKs need explicit `Identity()`.** SQLite auto-increments a plain integer PK
   silently, so the test suite passes — but Oracle raises
   `ORA-01400: cannot insert NULL into ...ID`. Declare

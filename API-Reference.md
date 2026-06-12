@@ -18,8 +18,21 @@ All endpoints except `/health`, `/`, `/auth/register`, `/auth/login`, and
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/auth/register` | `{email, password, display_name, family_name}` | Creates a family + its **owner** |
-| POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}` |
+| POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}`. Soft-deleted accounts cannot log in |
 | GET | `/auth/me` | — | Current user incl. `role` |
+| PATCH | `/auth/me` | `{display_name}` | Update display name |
+| DELETE | `/auth/me` | — | **Self-service account deletion** (Google Play policy). `204`. Soft-deletes immediately; a scheduled 30-day job purges the data. Owner with other members → `409` (transfer first); a sole owner also deletes the family |
+
+### Account deletion & data retention
+
+Deletion is **soft-delete + scheduled purge**, satisfying both the in-app deletion and the
+data-removal parts of Google Play's policy:
+
+- `DELETE /auth/me` sets `is_deleted` + `deleted_at`. Login and token validation reject the
+  account immediately (401).
+- A daily job (`app/domains/account/maintenance.py`, Celery Beat) purges data after 30 days:
+  a fully-deleted **family** is hard-deleted with all its data; a **member** in a still-active
+  family is **anonymised** (PII scrubbed) because shared transactions reference their row.
 
 ## Invitations (owner-only, except accept)
 
