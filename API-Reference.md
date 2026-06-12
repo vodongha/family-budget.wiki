@@ -1,0 +1,62 @@
+# API Reference
+
+Base URL (local): `http://localhost:8000`. Interactive docs at `/docs`.
+
+All endpoints except `/health`, `/`, `/auth/register`, `/auth/login`, and
+`/invitations/accept` require a `Bearer` JWT. Tenant-owned data is scoped by the
+`family_id` in the token.
+
+## Health
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/health` | Runs `SELECT 1 FROM dual`; `{status, database, error}` |
+| GET | `/` | App + env info |
+
+## Auth
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/auth/register` | `{email, password, display_name, family_name}` | Creates a family + its **owner** |
+| POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}` |
+| GET | `/auth/me` | — | Current user incl. `role` |
+
+## Invitations (owner-only, except accept)
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/invitations` | `{email, role?}` | Owner invites; `role` defaults to `member` |
+| GET | `/invitations` | — | List the family's invitations |
+| POST | `/invitations/accept` | `{token, password, display_name}` | Public; creates the invitee's user + auto-login JWT |
+| DELETE | `/invitations/{rid}` | — | Owner revokes a pending invitation |
+
+## Wallets
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/wallets` | `{name}` | Balance starts at 0 |
+| GET | `/wallets` | — | List with derived balances |
+| GET | `/wallets/{rid}` | — | One wallet + balance |
+
+## Transactions
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/transactions` | `{wallet_rid, type, amount, note?, occurred_on?}` | `type` ∈ `expense`/`income`; `amount` > 0 (đồng); `occurred_on` defaults to today |
+| GET | `/transactions` | query `wallet_rid?`, `limit?` (1–500) | Newest first |
+
+## Dashboard
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/dashboard/summary` | `{total_income, total_expense, net_balance, wallet_count, wallets:[{rid,name,balance,created_at}]}` |
+
+## Common errors
+
+| Status | When |
+|---|---|
+| 401 | Missing/invalid token |
+| 403 | Non-owner attempts an owner-only action |
+| 404 | Wallet/invitation not found **in this family** (also covers cross-family access) |
+| 409 | Email already registered / duplicate pending invitation |
+| 422 | Validation (e.g. `amount <= 0`, bad email) |

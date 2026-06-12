@@ -1,0 +1,79 @@
+# Architecture
+
+## Tech stack
+
+| Layer | Technology |
+|---|---|
+| Runtime | Python 3.12 (Docker); local dev venv may be 3.11 — keep code 3.12-compatible |
+| Web framework | FastAPI — sync routes (run in a threadpool) |
+| ORM | SQLAlchemy 2.0 (sync) |
+| Database | Oracle Autonomous Database 19c, region `ap-singapore-1` |
+| DB driver | `oracledb` thin mode (no Instant Client; wallet mTLS) |
+| Migrations | Alembic (app-managed) |
+| Validation | Pydantic v2 |
+| Auth | OAuth2 password flow + JWT (`python-jose`); `bcrypt` hashing |
+| Jobs (planned) | Celery + Celery Beat on Redis |
+| Lint / types | `ruff` + `mypy` (strict) |
+| Tests | `pytest` + SQLite in-memory |
+
+## Layered design
+
+```
+router → service → repository → SQLAlchemy → Oracle ADB
+```
+
+- **Routers** are thin: parse the request, pull `CurrentUser` / `CurrentFamily` from
+  dependencies, delegate to a service, map to a Pydantic DTO.
+- **Services** are stateless: they receive the `Session` and `family_id` per call and
+  hold the business logic.
+- **Repositories** are DB-only: read/write queries, always scoped by `family_id` for
+  tenant-owned data.
+
+## Domains
+
+```
+app/
+├── main.py                 # FastAPI app, router registration
+├── core/
+│   ├── config.py           # pydantic-settings (env / .env, wallet, JWT, Redis)
+│   ├── database.py         # Base + lazy engine (get_engine) + get_session dependency
+│   ├── security.py         # bcrypt hashing + JWT create/decode
+│   ├── deps.py             # SessionDep, CurrentUser, CurrentFamily
+│   └── celery_app.py       # Celery app (Redis broker)
+└── domains/
+    ├── auth/               # register / login / me
+    ├── users/              # User + Family models, UserRole (owner/member)
+    ├── invitations/        # invite / accept / revoke (owner-only)
+    ├── wallets/            # wallets + derived balance
+    ├── transactions/       # expense / income
+    ├── dashboard/          # family totals
+    └── health/             # ADB connectivity probe
+```
+
+Each domain is a vertical slice: `router.py / service.py / repository.py / schemas.py /
+models.py` (plus `tasks.py` for Celery once jobs land).
+
+## Tenant scope — `get_current_family`
+
+`app/core/deps.py` exposes `CurrentFamily` (an `int family_id` resolved from the JWT /
+current user). Pass it into every service/repository call that reads or writes
+family-owned data. A query that touches a tenant table without a `family_id` filter is a
+bug. Cross-family isolation is covered by tests (see [[Testing]]).
+
+## Roles & membership
+
+A `User` belongs to one family and has a `role` (`owner` / `member`). The person who
+registers a family becomes its `owner`. Only an owner can create / list / revoke
+invitations. See [[API-Reference]].
+
+## Lazy database engine
+
+`app.core.database.get_engine()` builds the Oracle engine on first use, not at import
+time. Importing the app therefore needs no Oracle driver — the SQLite test suite runs
+without `oracledb`, and the real connection opens only when a request needs it. Don't
+move engine creation to module top level.
+
+## Async
+
+Currently sync end-to-end on purpose (FastAPI threadpool + SQLAlchemy sync). If async is
+ever adopted it must be all the way down — no sync-over-async.
