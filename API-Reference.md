@@ -64,24 +64,63 @@ Delivered to the matched account instead of a link — accepted in one tap, with
 
 ## Statistics
 
+All scope-aware via `?scope=all|family|personal`.
+
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/stats/monthly?months=N` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
+| GET | `/stats/monthly?months=N&scope=` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
+| GET | `/stats/by-category?kind=expense\|income&months=N&scope=` | Per-category totals sorted by amount desc; uncategorized folds into one bucket (`category_rid` null, `default_key` `"uncategorized"`) |
 
-## Wallets
+## Categories
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/wallets` | `{name}` | Balance starts at 0 |
-| GET | `/wallets` | — | List with derived balances |
-| GET | `/wallets/{rid}` | — | One wallet + balance |
+| GET | `/categories` | — | Family's categories (income + expense) |
+| POST | `/categories` | `{name, kind, icon?, color?}` | `kind` ∈ `expense`/`income` |
+| PATCH | `/categories/{rid}` | `{name?, icon?, color?, is_archived?}` | |
+| DELETE | `/categories/{rid}` | — | Transactions keep their data (category set null) |
+
+## Wallets
+
+A wallet is **family** (shared) or **personal** (private to its creator). Reads accept
+`?scope=all|family|personal`.
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/wallets` | `{name, visibility?}` | `visibility` ∈ `family` (default) / `personal` |
+| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets) |
+| GET | `/wallets/{rid}` | — | One wallet + balance (404 if not visible) |
+| DELETE | `/wallets/{rid}` | — | Cascades its transactions. Family wallet: owner only; personal: its owner |
 
 ## Transactions
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/transactions` | `{wallet_rid, type, amount, note?, occurred_on?}` | `type` ∈ `expense`/`income`; `amount` > 0 (đồng); `occurred_on` defaults to today |
-| GET | `/transactions` | query `wallet_rid?`, `limit?` (1–500) | Newest first |
+| POST | `/transactions` | `{wallet_rid, type, amount, note?, category_rid?, occurred_on?}` | `type` ∈ `expense`/`income`; `amount` > 0 (đồng); `occurred_on` defaults to today |
+| GET | `/transactions` | query `wallet_rid?`, `scope?`, `limit?` (1–500), `type?`, `category_rid?`, `date_from?`, `date_to?` | Newest first; may include `transfer_in`/`transfer_out` legs |
+| PATCH | `/transactions/{rid}` | same as POST | Full update (only if its wallet is visible to you) |
+| DELETE | `/transactions/{rid}` | — | `204` |
+
+## Budgets
+
+Monthly per-category spending limit (family-level; one per category).
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| GET | `/budgets` | — | `[{rid, category, amount, spent}]` — `spent` is current-month over family wallets |
+| POST | `/budgets` | `{category_rid, amount}` | `409` if the category already has a budget |
+| PATCH | `/budgets/{rid}` | `{amount}` | |
+| DELETE | `/budgets/{rid}` | — | `204` |
+
+## Transfers
+
+Move money between two of the family's wallets (two linked legs; excluded from income/expense
+totals & statistics, included in wallet balances).
+
+| Method | Path | Body | Notes |
+|---|---|---|---|
+| POST | `/transfers` | `{from_wallet_rid, to_wallet_rid, amount, note?, occurred_on?}` | `400` if same wallet; `404` if a wallet isn't visible |
+| DELETE | `/transfers/{group_rid}` | — | Removes both legs |
 
 ## Dashboard
 
