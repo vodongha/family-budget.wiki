@@ -22,6 +22,8 @@ alembic upgrade head
 | `32145f8e6114` | `wallets`, `transactions` |
 | `745d33d56c6a` | `users.role`, `invitations` |
 | `9f3c1a7b2d04` | `users.is_deleted` + `deleted_at`, `families.is_deleted` + `deleted_at` (account soft-delete) |
+| `b2e4c6a8d135` | `users.google_sub` (Sign in with Google) |
+| `c3f5d7b9e246` | `invitations.phone` + `invitations.email` made nullable (invite by phone) |
 
 ## Oracle gotchas (learned the hard way)
 

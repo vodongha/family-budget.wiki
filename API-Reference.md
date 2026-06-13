@@ -19,6 +19,7 @@ All endpoints except `/health`, `/`, `/auth/register`, `/auth/login`, and
 |---|---|---|---|
 | POST | `/auth/register` | `{email, password, display_name, family_name}` | Creates a family + its **owner** |
 | POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}`. Soft-deleted accounts cannot log in |
+| POST | `/auth/google` | `{id_token}` | Verifies a Google ID token; links it to an existing email or creates a new family + owner. Returns `{access_token}`. Needs `GOOGLE_CLIENT_ID` set |
 | GET | `/auth/me` | — | Current user incl. `role` |
 | PATCH | `/auth/me` | `{display_name}` | Update display name |
 | DELETE | `/auth/me` | — | **Self-service account deletion** (Google Play policy). `204`. Soft-deletes immediately; a scheduled 30-day job purges the data. Owner with other members → `409` (transfer first); a sole owner also deletes the family |
@@ -38,10 +39,17 @@ data-removal parts of Google Play's policy:
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/invitations` | `{email, role?}` | Owner invites; `role` defaults to `member` |
+| POST | `/invitations` | `{email?, phone?, role?}` | Owner invites by **email or phone** (at least one); `role` defaults to `member` |
 | GET | `/invitations` | — | List the family's invitations |
-| POST | `/invitations/accept` | `{token, password, display_name}` | Public; creates the invitee's user + auto-login JWT |
+| GET | `/invitations/{token}` | — | **Public** — the invite landing page reads this: `{family_name, role, status, email?}` |
+| POST | `/invitations/accept` | `{token, password, display_name, email?}` | Public; creates the invitee's user + auto-login JWT. `email` is required for phone-only invites |
 | DELETE | `/invitations/{rid}` | — | Owner revokes a pending invitation |
+
+## Statistics
+
+| Method | Path | Returns |
+|---|---|---|
+| GET | `/stats/monthly?months=N` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
 
 ## Wallets
 
