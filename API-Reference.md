@@ -49,6 +49,15 @@ data-removal parts of Google Play's policy:
 |---|---|---|---|
 | GET | `/members` | — | Active members of the caller's family: `[{rid, display_name, email, phone?, role}]` |
 | POST | `/families/transfer-ownership` | `{target_rid}` | **Owner-only**. Makes `target_rid` the owner; the caller becomes a member (single-owner). `404` if target isn't an active member, `400` if it's yourself |
+| PATCH | `/families` | `{name}` | Rename the family (**owner-only**) → `{name}` |
+| DELETE | `/families` | — | Delete the family + its **shared** data (**owner-only, only when sole member**; `409` otherwise). Personal data is kept. Returns a fresh `{access_token}` (family-less) |
+| POST | `/families/leave` | — | Leave the family (personal data kept). Owner with other members → `409`. Returns a fresh `{access_token}` |
+| DELETE | `/families/members/{rid}` | — | **Owner** removes a member (their personal data stays). `404` if not a member, `400` on self. `204` |
+
+> **Personal without a family.** `wallets.family_id` / `transactions.family_id` are nullable. A
+> personal wallet is owned by the user and needs no family; the personal scope works for a
+> family-less account. The family scope (shared wallets) requires a family. Wallet/transaction/
+> dashboard/stats endpoints use an *optional* family.
 
 ## Invitations (any member; accept is public)
 
