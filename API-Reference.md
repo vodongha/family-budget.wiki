@@ -2,16 +2,22 @@
 
 Base URL (local): `http://localhost:8000`. Interactive docs at `/docs`.
 
-All endpoints except `/health`, `/`, `/auth/register`, `/auth/login`, and
+All endpoints except `/health`, `/`, `/privacy`, `/auth/register`, `/auth/login`, and
 `/invitations/accept` require a `Bearer` JWT. Tenant-owned data is scoped by the
 `family_id` in the token.
 
-## Health
+## Health & meta
 
 | Method | Path | Notes |
 |---|---|---|
 | GET | `/health` | Runs `SELECT 1 FROM dual`; `{status, database, error}` |
 | GET | `/` | App + env info |
+
+## Legal
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/privacy?lang=vi\|en` | Public, no-auth bilingual **privacy policy** as HTML (default `vi`). The Google Play store-listing URL (`https://famo.io.vn/privacy`); the app also embeds it in an in-app WebView. |
 
 ## Auth
 
