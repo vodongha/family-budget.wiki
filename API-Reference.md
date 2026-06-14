@@ -23,10 +23,12 @@ All endpoints except `/health`, `/`, `/privacy`, `/auth/register`, `/auth/login`
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/auth/register` | `{email, password, display_name, family_name, phone?}` | Creates a family + its **owner**. `phone` optional (E.164, validated, unique) |
-| POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}`. Soft-deleted accounts cannot log in |
-| POST | `/auth/google` | `{id_token}` | Verifies a Google ID token; links it to an existing email or creates a new family + owner. Returns `{access_token}`. Needs `GOOGLE_CLIENT_ID` set |
-| GET | `/auth/me` | — | Current user incl. `role` and `phone` |
+| POST | `/auth/register` | `{email, password, display_name, family_name?, phone?}` | Creates an **account**. `family_name` **optional** — omit to register without a family (create/join one later via `POST /families`); supply it to create + own a family in one step. `phone` optional (E.164, validated, unique). Email stored lowercased |
+| POST | `/auth/login` | form `username` (=email) + `password` | Returns `{access_token}`. Email matched case-insensitively. Soft-deleted accounts cannot log in |
+| POST | `/auth/google` | `{id_token}` | Verifies a Google ID token; links to an existing account by email (**case-insensitive**) or creates a new account with **no family**. Returns `{access_token}`. Needs `GOOGLE_CLIENT_ID` set |
+| POST | `/families` | `{name}` | Create a family for the signed-in **family-less** account → owner + seeded categories. Returns a fresh `{access_token}` (new family scope). `409` if already in a family |
+| POST | `/auth/change-password` | `{current_password?, new_password}` | Change the password (`current_password` required), or **set the first** for a Google-only account (omit it). `204`; `400` if current is wrong |
+| GET | `/auth/me` | — | Current user incl. `role`, `phone`, `has_family`, `has_password` |
 | PATCH | `/auth/me` | `{display_name, phone}` | Update display name + optional **phone** (E.164; always sent, blank clears). `422` invalid, `409` duplicate |
 | DELETE | `/auth/me` | — | **Self-service account deletion** (Google Play policy). `204`. Soft-deletes immediately; a scheduled 30-day job purges the data. Owner with other members → `409` (transfer first); a sole owner also deletes the family |
 
@@ -48,11 +50,11 @@ data-removal parts of Google Play's policy:
 | GET | `/members` | — | Active members of the caller's family: `[{rid, display_name, email, phone?, role}]` |
 | POST | `/families/transfer-ownership` | `{target_rid}` | **Owner-only**. Makes `target_rid` the owner; the caller becomes a member (single-owner). `404` if target isn't an active member, `400` if it's yourself |
 
-## Invitations (owner-only, except accept)
+## Invitations (any member; accept is public)
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/invitations` | `{email?, phone?, role?}` | Owner invites by **email or phone** (at least one). If the contact matches an **existing account** the response is `in_app: true` (delivered in-app, see below); otherwise a link invite. `409` if the account is already in this family |
+| POST | `/invitations` | `{email?, phone?, role?}` | **Any family member** invites by **email or phone** (at least one); the invitee joins as `member`. If the contact matches an **existing account** the response is `in_app: true` (delivered in-app, see below); otherwise a link invite. `409` if the account is already in this family |
 | GET | `/invitations` | — | List the family's invitations (incl. `in_app`) |
 | GET | `/invitations/{token}` | — | **Public** — the invite landing page reads this: `{family_name, role, status, email?}` |
 | POST | `/invitations/accept` | `{token, password, display_name, email?}` | Public; creates a **new** invitee's user + auto-login JWT. `email` required for phone-only invites |
@@ -93,9 +95,10 @@ A wallet is **family** (shared) or **personal** (private to its creator). Reads 
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/wallets` | `{name, visibility?}` | `visibility` ∈ `family` (default) / `personal` |
-| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets) |
+| POST | `/wallets` | `{name, visibility?, icon?, color?}` | `visibility` ∈ `family` (default) / `personal`. `icon` (emoji) + `color` (hex) optional |
+| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets); each carries `icon`/`color` |
 | GET | `/wallets/{rid}` | — | One wallet + balance (404 if not visible) |
+| PATCH | `/wallets/{rid}` | `{name?, icon?, color?}` | Edit name/icon/color. Family wallet: owner only; personal: its owner. Visibility immutable |
 | DELETE | `/wallets/{rid}` | — | Cascades its transactions. Family wallet: owner only; personal: its owner |
 
 ## Transactions
