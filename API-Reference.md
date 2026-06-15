@@ -105,10 +105,12 @@ A wallet is **family** (shared) or **personal** (private to its creator). Reads 
 | Method | Path | Body | Notes |
 |---|---|---|---|
 | POST | `/wallets` | `{name, visibility?, icon?, color?}` | `visibility` ∈ `family` (default) / `personal`. `icon` (emoji) + `color` (hex) optional |
-| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets); each carries `icon`/`color` |
+| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets); each carries `icon`/`color` + `created_by_me` |
 | GET | `/wallets/{rid}` | — | One wallet + balance (404 if not visible) |
-| PATCH | `/wallets/{rid}` | `{name?, icon?, color?}` | Edit name/icon/color. Family wallet: owner only; personal: its owner. Visibility immutable |
-| DELETE | `/wallets/{rid}` | — | Cascades its transactions. Family wallet: owner only; personal: its owner |
+| PATCH | `/wallets/{rid}` | `{name?, icon?, color?}` | Edit name/icon/color. Family wallet: owner **or creator**; personal: its owner. Visibility immutable |
+| DELETE | `/wallets/{rid}` | — | Cascades its transactions. Family wallet: owner **or creator**; personal: its owner |
+
+Each wallet records its creator (`created_by_user_id`); the response exposes `created_by_me` so a client can show edit/delete to the creator of a shared wallet, not only the family owner. Wallets created before this field have an unknown creator and stay owner-managed.
 
 ## Transactions
 
