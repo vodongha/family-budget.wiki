@@ -87,6 +87,7 @@ base VND); see [Currencies & exchange rates](#currencies--exchange-rates).
 | Method | Path | Returns |
 |---|---|---|
 | GET | `/stats/monthly?months=N&scope=&display_currency=` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
+| GET | `/stats/calendar?year=&month=&scope=&display_currency=` | `[{day: "YYYY-MM-DD", income, expense}]` for one month (only days with activity); boundary transfers count |
 | GET | `/stats/by-category?kind=expense\|income&months=N&scope=&display_currency=` | Per-category totals sorted by amount desc; uncategorized folds into one bucket (`category_rid` null, `default_key` `"uncategorized"`) |
 
 ## Categories
