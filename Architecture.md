@@ -81,6 +81,10 @@ JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.p
 - **Cross-tenant:** `AdminRepository` intentionally bypasses the `family_id` boundary — the only
   repository allowed to, and only behind `require_admin`. Every mutation is written to
   `admin_audit_log` (actor / action / target / detail).
+- **UI (in `base.html` / `shell.html`):** responsive — collapsible grouped icon sidebar that
+  becomes an off-canvas drawer on mobile; tables use a self-contained (no-CDN) datatable enhancer
+  (`class="dt"`) giving per-column sort + search + pagination. Pages so far: dashboard + read-only
+  Users / Families / Audit lists; write actions and a Dependencies (Dependabot) panel are planned.
 
 ## Lazy database engine
 
