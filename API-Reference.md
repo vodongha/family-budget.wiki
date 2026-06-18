@@ -81,12 +81,13 @@ Delivered to the matched account instead of a link — accepted in one tap, with
 
 ## Statistics
 
-All scope-aware via `?scope=all|family|personal`.
+All scope-aware via `?scope=all|family|personal`. Amounts are in `?display_currency=` (default
+base VND); see [Currencies & exchange rates](#currencies--exchange-rates).
 
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/stats/monthly?months=N&scope=` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
-| GET | `/stats/by-category?kind=expense\|income&months=N&scope=` | Per-category totals sorted by amount desc; uncategorized folds into one bucket (`category_rid` null, `default_key` `"uncategorized"`) |
+| GET | `/stats/monthly?months=N&scope=&display_currency=` | `[{month: "YYYY-MM", income, expense}]` for the last `N` months (clamped 1–24), oldest first |
+| GET | `/stats/by-category?kind=expense\|income&months=N&scope=&display_currency=` | Per-category totals sorted by amount desc; uncategorized folds into one bucket (`category_rid` null, `default_key` `"uncategorized"`) |
 
 ## Categories
 
@@ -104,8 +105,8 @@ A wallet is **family** (shared) or **personal** (private to its creator). Reads 
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/wallets` | `{name, visibility?, icon?, color?}` | `visibility` ∈ `family` (default) / `personal`. `icon` (emoji) + `color` (hex) optional |
-| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets); each carries `icon`/`color` + `created_by_me` |
+| POST | `/wallets` | `{name, visibility?, icon?, color?, currency?}` | `visibility` ∈ `family` (default) / `personal`. `icon` (emoji) + `color` (hex) optional. `currency` ISO-4217 (default `VND`); `422` if unsupported |
+| GET | `/wallets?scope=` | — | List with derived balances (caller's visible wallets); each carries `icon`/`color`/`currency` + `created_by_me` |
 | GET | `/wallets/{rid}` | — | One wallet + balance (404 if not visible) |
 | PATCH | `/wallets/{rid}` | `{name?, icon?, color?}` | Edit name/icon/color. Family wallet: owner **or creator**; personal: its owner. Visibility immutable |
 | DELETE | `/wallets/{rid}` | — | Cascades its transactions. Family wallet: owner **or creator**; personal: its owner |
@@ -123,30 +124,46 @@ Each wallet records its creator (`created_by_user_id`); the response exposes `cr
 
 ## Budgets
 
-Monthly per-category spending limit (family-level; one per category).
+Monthly per-category spending limit (scope-aware: `personal`/`family`). `amount` and `spent` are in
+the request's `?display_currency=` (the limit is stored in the base currency and converted both
+ways), so a budget follows the chosen currency.
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| GET | `/budgets` | — | `[{rid, category, amount, spent}]` — `spent` is current-month over family wallets |
-| POST | `/budgets` | `{category_rid, amount}` | `409` if the category already has a budget |
-| PATCH | `/budgets/{rid}` | `{amount}` | |
+| GET | `/budgets?scope=&display_currency=` | — | `[{rid, category, amount, spent}]` — `spent` is current-month over the scope's wallets |
+| POST | `/budgets?scope=&display_currency=` | `{category_rid, amount}` | `amount` in the display currency; `409` if the category already has a budget |
+| PATCH | `/budgets/{rid}?display_currency=` | `{amount}` | `amount` in the display currency |
 | DELETE | `/budgets/{rid}` | — | `204` |
 
 ## Transfers
 
-Move money between two of the family's wallets (two linked legs; excluded from income/expense
-totals & statistics, included in wallet balances).
+Move money between two wallets (two linked legs; excluded from income/expense totals & statistics,
+included in wallet balances). **Both wallets must share a currency** (cross-currency is rejected).
 
 | Method | Path | Body | Notes |
 |---|---|---|---|
-| POST | `/transfers` | `{from_wallet_rid, to_wallet_rid, amount, note?, occurred_on?}` | `400` if same wallet; `404` if a wallet isn't visible |
+| POST | `/transfers` | `{from_wallet_rid, to_wallet_rid, amount, note?, occurred_on?}` | `400` if same wallet or cross-currency; `404` if a wallet isn't visible |
 | DELETE | `/transfers/{group_rid}` | — | Removes both legs |
 
 ## Dashboard
 
+Totals are in `?display_currency=` (default base VND); per-wallet balances stay in their own currency.
+
 | Method | Path | Returns |
 |---|---|---|
-| GET | `/dashboard/summary` | `{total_income, total_expense, net_balance, wallet_count, wallets:[{rid,name,balance,created_at}]}` |
+| GET | `/dashboard/summary?scope=&display_currency=` | `{total_income, total_expense, net_balance, currency, wallet_count, wallets:[{rid,name,balance,currency,...}]}` |
+
+## Currencies & exchange rates
+
+Each wallet has its own ISO-4217 `currency`; amounts are minor units of that currency. Cross-wallet
+**totals** (dashboard, stats, budgets) convert to a chosen **display currency** via `?display_currency=`
+(default base **VND**), using stored rates — an unsupported code is `422`. Per-wallet balances are
+never converted. Rates auto-refresh every 12h (Celery beat) from a free public source.
+
+| Method | Path | Returns / Notes |
+|---|---|---|
+| GET | `/rates` | `{base_currency, updated_at, count}` — when the stored rates were last refreshed |
+| POST | `/rates/refresh` | Pulls a fresh set now (same fetch as the scheduled job); `503` if the source is unreachable |
 
 ## Common errors
 
