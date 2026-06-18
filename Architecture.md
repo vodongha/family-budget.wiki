@@ -66,6 +66,22 @@ A `User` belongs to one family and has a `role` (`owner` / `member`). The person
 registers a family becomes its `owner`. Only an owner can create / list / revoke
 invitations. See [[API-Reference]].
 
+## Admin panel (`/admin`)
+
+A server-rendered (Jinja2 + signed-cookie session) **super-admin** console, separate from the
+JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.py`) is wired in
+`main.py` **before** the SPA `StaticFiles` mount, so `/admin*` takes precedence over the catch-all.
+
+- **Identity:** a `users.is_superadmin` flag, **independent of** the family `owner`/`member`
+  role. An admin is a `users` row with `family_id = NULL` + `is_superadmin = 1`, created only via
+  the bootstrap CLI `python -m app.scripts.create_admin` — never through the public API.
+- **Auth:** a Starlette `SessionMiddleware` cookie signed with `ADMIN_SESSION_SECRET`, storing
+  only the admin's `rid`; `require_admin` re-checks `is_superadmin and not is_deleted` on every
+  request. POST forms carry a session CSRF token.
+- **Cross-tenant:** `AdminRepository` intentionally bypasses the `family_id` boundary — the only
+  repository allowed to, and only behind `require_admin`. Every mutation is written to
+  `admin_audit_log` (actor / action / target / detail).
+
 ## Lazy database engine
 
 `app.core.database.get_engine()` builds the Oracle engine on first use, not at import
