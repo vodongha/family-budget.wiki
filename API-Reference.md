@@ -163,7 +163,7 @@ never converted. Rates auto-refresh every 12h (Celery beat) from a free public s
 
 | Method | Path | Returns / Notes |
 |---|---|---|
-| GET | `/rates` | `{base_currency, updated_at, count}` — when the stored rates were last refreshed |
+| GET | `/rates` | `{base_currency, updated_at, count, rates:[{currency, rate_to_base}]}` — freshness + every stored rate (powers the in-app currency converter) |
 | POST | `/rates/refresh` | Pulls a fresh set now (same fetch as the scheduled job); `503` if the source is unreachable |
 
 ## Common errors
