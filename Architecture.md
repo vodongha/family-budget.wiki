@@ -83,9 +83,11 @@ JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.p
   `admin_audit_log` (actor / action / target / detail).
 - **UI (in `base.html` / `shell.html`):** responsive — collapsible grouped icon sidebar that
   becomes an off-canvas drawer on mobile; tables use a self-contained (no-CDN) datatable enhancer
-  (`class="dt"`) giving per-column sort + search + pagination; pages also get a breadcrumb + flash
-  messages. Pages: dashboard, **user management** (detail/edit/soft-delete/restore/reset-password/
-  unlink-Google), **transaction CRUD** per wallet + a global server-side-paginated transactions
+  (`class="dt"`) giving a page-size selector + per-column sort + search + pagination; **every admin
+  table is a `dt`** (one consistent style, no bespoke server-side pagination — large tables load up
+  to a cap and page client-side). Pages also get a breadcrumb + flash messages. Pages: dashboard,
+  **user management** (detail/edit/soft-delete/restore/reset-password/
+  unlink-Google), **transaction CRUD** per wallet + a global transactions
   view, **family management** (rename / soft-delete / restore, members + wallets, category & budget
   CRUD), wallet rename/delete, and the Audit log. Admin transaction writes **reuse the app's money
   logic** (`TransactionRepository`, integer minor units, derived balances) and only bypass the
