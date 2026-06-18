@@ -86,10 +86,11 @@ JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.p
   (`class="dt"`) giving per-column sort + search + pagination; pages also get a breadcrumb + flash
   messages. Pages: dashboard, **user management** (detail/edit/soft-delete/restore/reset-password/
   unlink-Google), **transaction CRUD** per wallet + a global server-side-paginated transactions
-  view, and read-only Families / Audit. Admin transaction writes **reuse the app's money logic**
-  (`TransactionRepository`, integer minor units, derived balances) and only bypass the tenant
-  guard; transfers are delete-only (both legs). Full family/wallet/category/budget management and a
-  Dependencies (Dependabot) panel are planned.
+  view, **family management** (rename / soft-delete / restore, members + wallets, category & budget
+  CRUD), wallet rename/delete, and the Audit log. Admin transaction writes **reuse the app's money
+  logic** (`TransactionRepository`, integer minor units, derived balances) and only bypass the
+  tenant guard; transfers are delete-only (both legs). An Ops Dependencies (Dependabot) panel is
+  planned.
 
 ## Lazy database engine
 
