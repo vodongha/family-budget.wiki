@@ -91,8 +91,9 @@ JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.p
   view, **family management** (rename / soft-delete / restore, members + wallets, category & budget
   CRUD), wallet rename/delete, and the Audit log. Admin transaction writes **reuse the app's money
   logic** (`TransactionRepository`, integer minor units, derived balances) and only bypass the
-  tenant guard; transfers are delete-only (both legs). An Ops Dependencies (Dependabot) panel is
-  planned.
+  tenant guard; transfers are delete-only (both legs). An Ops **Dependencies** panel
+  (`/admin/dependencies`) reads GitHub Dependabot alerts for both repos via a `GITHUB_TOKEN` secret
+  (cached 1h), surfacing outdated / vulnerable libraries without leaving the admin.
 
 ## Lazy database engine
 
