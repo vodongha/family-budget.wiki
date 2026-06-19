@@ -87,9 +87,10 @@ JWT API and the Flutter web app. `setup_admin(app)` (`app/domains/admin/router.p
   table is a `dt`** (one consistent style, no bespoke server-side pagination — large tables load up
   to a cap and page client-side). Pages also get a breadcrumb + flash messages. Pages: dashboard,
   **user management** (detail/edit/soft-delete/restore/reset-password/
-  unlink-Google), **transaction CRUD** per wallet + a global transactions
-  view, **family management** (rename / soft-delete / restore, members + wallets, category & budget
-  CRUD), wallet rename/delete, and the Audit log. Admin transaction writes **reuse the app's money
+  unlink-Google, **create**, and **permanent delete** that removes the user + all related data),
+  **transaction CRUD** per wallet + a global transactions
+  view, **family management** (rename / soft-delete / restore / **purge**, members + wallets,
+  category & budget CRUD), wallet rename/delete, and the Audit log. Admin transaction writes **reuse the app's money
   logic** (`TransactionRepository`, integer minor units, derived balances) and only bypass the
   tenant guard; transfers are delete-only (both legs). An Ops **Dependencies** panel
   (`/admin/dependencies`) reads GitHub Dependabot alerts for both repos via a `GITHUB_TOKEN` secret
